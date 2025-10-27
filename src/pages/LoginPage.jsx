@@ -1,23 +1,25 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { useAuth } from "../context/AuthContext";
 
 const LoginPage = () => {
-  const navigate = useNavigate();
+  const { login } = useAuth();
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
+  const [errorMsg, setErrorMsg] = useState(null);
 
-  const handleLogin = (e) => {
-    e.preventDefault();
+  // 🔹 Lógica de login real usando AuthContext
+  const onSubmit = async (data) => {
+    setErrorMsg(null);
+    const res = await login({
+      email: data.email,
+      password: data.password,
+      role: data.role,
+    });
 
-    // 🔹 Aquí iría la lógica de autenticación real (por ahora solo ejemplo)
-    const selectedRole = e.target.role.value;
-
-    // Redirección según el rol
-    if (selectedRole === "ADMIN") {
-      navigate("/admin");
-    } else if (selectedRole === "EMPLEADO") {
-      navigate("/empleado");
-    } else {
-      alert("Por favor selecciona un rol válido.");
+    if (!res.ok) {
+      setErrorMsg(res.message || "Error al iniciar sesión");
     }
   };
 
@@ -44,7 +46,7 @@ const LoginPage = () => {
         </motion.h1>
 
         {/* Formulario */}
-        <form className="space-y-6" onSubmit={handleLogin}>
+        <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
           {/* Correo */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -54,11 +56,19 @@ const LoginPage = () => {
             <label className="block text-sm font-semibold mb-1">Correo</label>
             <input
               type="email"
-              name="email"
+              {...register("email", {
+                required: "El correo es obligatorio",
+                pattern: {
+                  value: /\S+@\S+\.\S+/,
+                  message: "Correo inválido",
+                },
+              })}
               placeholder="usuario@correo.com"
               className="w-full px-4 py-2 bg-white/30 border border-white/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-white/70 text-white"
-              required
             />
+            {errors.email && (
+              <p className="text-red-300 text-sm mt-1">{errors.email.message}</p>
+            )}
           </motion.div>
 
           {/* Contraseña */}
@@ -70,11 +80,19 @@ const LoginPage = () => {
             <label className="block text-sm font-semibold mb-1">Contraseña</label>
             <input
               type="password"
-              name="password"
+              {...register("password", {
+                required: "La contraseña es obligatoria",
+                minLength: {
+                  value: 4,
+                  message: "Debe tener al menos 4 caracteres",
+                },
+              })}
               placeholder="********"
               className="w-full px-4 py-2 bg-white/30 border border-white/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-white/70 text-white"
-              required
             />
+            {errors.password && (
+              <p className="text-red-300 text-sm mt-1">{errors.password.message}</p>
+            )}
           </motion.div>
 
           {/* Rol */}
@@ -85,15 +103,28 @@ const LoginPage = () => {
           >
             <label className="block text-sm font-semibold mb-1">Rol</label>
             <select
-              name="role"
+              {...register("role", { required: "Selecciona un rol" })}
               className="w-full px-4 py-2 bg-white/90 border border-pink-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-400 text-gray-800"
-              required
             >
               <option value="">Selecciona un rol</option>
               <option value="ADMIN">Administrador</option>
               <option value="EMPLEADO">Empleado</option>
             </select>
+            {errors.role && (
+              <p className="text-red-300 text-sm mt-1">{errors.role.message}</p>
+            )}
           </motion.div>
+
+          {/* Mensaje de error general */}
+          {errorMsg && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-red-400 text-center text-sm mt-2"
+            >
+              {errorMsg}
+            </motion.p>
+          )}
 
           {/* Botón de iniciar sesión */}
           <motion.button
@@ -101,9 +132,10 @@ const LoginPage = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.2 }}
-            className="w-full py-2 mt-4 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-xl font-bold shadow-lg hover:shadow-pink-300/40"
+            disabled={isSubmitting}
+            className="w-full py-2 mt-4 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 rounded-xl font-bold shadow-lg hover:shadow-pink-300/40 disabled:opacity-70"
           >
-            Iniciar sesión
+            {isSubmitting ? "Ingresando..." : "Iniciar sesión"}
           </motion.button>
         </form>
 
@@ -128,3 +160,4 @@ const LoginPage = () => {
 };
 
 export default LoginPage;
+

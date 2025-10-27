@@ -1,41 +1,40 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import UserManagementPage from "./pages/UserManagementPage";
 import AdminHome from "./pages/AdminHome";
 import EmployeeHome from "./pages/EmployeeHome";
-import InicioPage from "./pages/InicioPage";
-
+import UserForm from "./pages/UserForm";
 
 function App() {
   return (
     <Router>
-      <Routes>
-        {/* Página de inicio de sesión */}
-        <Route path="/" element={<LoginPage />} />
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-        {/* Página de registro */}
-        <Route path="/register" element={<RegisterPage />} />
+          <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
+            <Route path="/admin" element={<AdminHome />} />
+            <Route path="/usuarios" element={<UserManagementPage />} />
+            <Route path="/admin/users/new" element={<UserForm />} />
+          </Route>
 
-        {/* Panel general de inicio (opcional) */}
-        <Route path="/inicio" element={<InicioPage />} />
+          <Route element={<ProtectedRoute allowedRoles={["EMPLEADO"]} />}>
+            <Route path="/empleado" element={<EmployeeHome />} />
+          </Route>
 
-        {/* Panel del Administrador */}
-        <Route path="/admin" element={<AdminHome />} />
-
-        {/* Panel del Empleado */}
-        <Route path="/empleado" element={<EmployeeHome />} />
-
-        {/* Página de gestión de usuarios */}
-        <Route path="/usuarios" element={<UserManagementPage />} />
-
-        {/* Redirección por defecto */}
-        <Route path="*" element={<Navigate to="/" />} />
-      </Routes>
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </AuthProvider>
     </Router>
   );
 }
 
 export default App;
-
